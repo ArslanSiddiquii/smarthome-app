@@ -1,0 +1,14 @@
+{
+  "appId": "in.arslantech.smarthome",
+  "appName": "Smart Home",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}

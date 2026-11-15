@@ -1,0 +1,974 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a6cb8"></head><body><title>Smart Home IoT</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one phone-shaped column. Sticky header, scrolling page, bottom tab bar, bottom sheets for detail. */
+:root{
+  --bg:#eef6fc; --surf:#ffffff; --surf2:#dfecf7; --ink:#0a2a44; --mute:#50697f; --line:#cde0ee;
+  --teal:#0a6cb8; --teal-ink:#ffffff; --amber:#f2a900; --amber-soft:#fff0c9; --amber-d:#8a5a00;
+  --red:#c03a2b; --green:#12805a; --scrim:rgba(6,24,42,.45);
+  --disp:'Bricolage Grotesque',system-ui,sans-serif; --body:'DM Sans',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#061a2c; --surf:#0d2a44; --surf2:#143a5c; --ink:#e8f4fd; --mute:#8fb3cd; --line:#1c4468;
+  --teal:#4db4ff; --teal-ink:#032238; --amber:#ffbf3a; --amber-soft:#3a2d0c; --amber-d:#ffcf6b;
+  --red:#ff8a7a; --green:#5fd8a8; --scrim:rgba(0,8,20,.65); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#061a2c; --surf:#0d2a44; --surf2:#143a5c; --ink:#e8f4fd; --mute:#8fb3cd; --line:#1c4468;
+  --teal:#4db4ff; --teal-ink:#032238; --amber:#ffbf3a; --amber-soft:#3a2d0c; --amber-d:#ffcf6b;
+  --red:#ff8a7a; --green:#5fd8a8; --scrim:rgba(0,8,20,.65); color-scheme:dark}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.app{max-width:480px;margin:0 auto;min-height:100vh;padding-bottom:96px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:var(--disp);margin:0;text-wrap:balance}
+.hdr{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);display:flex;align-items:center;gap:10px;padding:12px 0}
+.home-btn{display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;min-width:0;text-align:left}
+.home-btn h1{font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-btn small{display:block;color:var(--mute);font-size:12px}
+.spacer{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surf);border-radius:99px;padding:6px 11px;font-size:13px;font-weight:500}
+.pill svg{width:16px;height:16px}
+.pill.ok{color:var(--green)} .pill.bad{color:var(--red)}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--teal);color:var(--teal-ink);display:grid;place-items:center;font-weight:700;font-family:var(--disp)}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.span2{grid-column:1/-1}
+.sec{display:flex;align-items:baseline;justify-content:space-between;margin:20px 0 10px}
+.sec h2{font-size:17px}
+.sec span{color:var(--mute);font-size:13px}
+.stack{display:flex;flex-direction:column;gap:10px}
+.sum{display:flex;align-items:center;gap:12px;background:var(--teal);color:var(--teal-ink);border-radius:18px;padding:16px}
+.sum .big{font-family:var(--disp);font-size:30px;font-weight:700;line-height:1}
+.sum small{display:block;opacity:.85}
+.btn{border:1px solid var(--line);background:var(--surf);border-radius:12px;padding:10px 14px;font-weight:500;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.btn.primary{background:var(--teal);color:var(--teal-ink);border-color:transparent}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--red)}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:10px}
+.btn.on-teal{background:rgba(255,255,255,.18);color:inherit;border-color:rgba(255,255,255,.35);margin-left:auto}
+.btn[disabled],.sw[disabled]{opacity:.45;cursor:not-allowed}
+.dev{position:relative;display:flex;flex-direction:column;gap:2px;min-width:0}
+.dev-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--surf2);color:var(--mute);transition:background .2s,color .2s,box-shadow .2s}
+.ico svg{width:26px;height:26px}
+.dev.on .ico{background:var(--amber-soft);color:var(--amber-d);box-shadow:0 0 0 4px color-mix(in srgb,var(--amber) 25%,transparent)}
+.dev.on.plug .ico,.dev.on.fan .ico{background:color-mix(in srgb,var(--teal) 18%,var(--surf));color:var(--teal);box-shadow:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin svg{animation:spin 2.4s linear infinite}
+.spin.s2 svg{animation-duration:1.4s}.spin.s3 svg{animation-duration:.8s}.spin.s4 svg{animation-duration:.45s}
+.icon-btn{background:none;border:0;color:var(--mute);padding:4px;border-radius:8px}
+.dev-name{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dev-meta{color:var(--mute);font-size:13px}
+.dev .sw{position:absolute;right:14px;bottom:14px}
+.sw{width:46px;height:28px;border-radius:99px;border:0;background:var(--surf2);position:relative;transition:background .2s;flex:none}
+.sw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--surf);box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.sw[aria-checked="true"]{background:var(--teal)}
+.sw[aria-checked="true"] i{transform:translateX(18px)}
+.chip{display:inline-flex;align-items:center;gap:5px;align-self:flex-start;font-size:12px;color:var(--amber-d);background:var(--amber-soft);border-radius:99px;padding:2px 8px;margin-top:6px;font-family:var(--mono)}
+.chip svg{width:13px;height:13px}
+.fan-card .sw{position:relative;right:auto;bottom:auto}
+.fan-row{display:flex;align-items:center;gap:12px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+.seg button{border:1px solid var(--line);background:var(--surf2);border-radius:10px;padding:8px 0;font-size:13px;font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--teal);color:var(--teal-ink);border-color:transparent}
+.seg button[disabled]{opacity:.45}
+.banner{border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:10px;background:var(--amber-soft);color:var(--amber-d)}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:grid;grid-template-columns:repeat(5,1fr);background:var(--surf);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:20}
+.nav button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;color:var(--mute);padding:6px 0;border-radius:10px;font-weight:500}
+.nav button[aria-current="page"]{color:var(--teal)}
+.row{display:flex;align-items:center;gap:12px;min-width:0}
+.row .grow{flex:1;min-width:0}
+.row b{display:block;overflow:hidden;text-overflow:ellipsis}
+.row small{color:var(--mute)}
+.list .card+.card{margin-top:0}
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:40}
+.sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;max-height:88vh;overflow:auto;background:var(--surf);border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));z-index:41;display:flex;flex-direction:column;gap:12px}
+.sheet h2{font-size:19px}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--mute)}
+input[type=text],input[type=email],input[type=password],input[type=time],input[type=number],select{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;color:var(--ink)}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{border:1px solid var(--line);background:var(--surf2);border-radius:99px;padding:7px 13px;font-size:13px;font-weight:500}
+.opt[aria-pressed="true"]{background:var(--teal);color:var(--teal-ink);border-color:transparent}
+.choice{display:flex;gap:12px;align-items:center;text-align:left;width:100%;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:12px}
+.choice[aria-pressed="true"]{border-color:var(--teal);box-shadow:0 0 0 2px color-mix(in srgb,var(--teal) 35%,transparent)}
+.choice small{display:block;color:var(--mute)}
+.bars{display:flex;align-items:flex-end;gap:8px;height:150px;padding-top:4px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;min-width:0}
+.bar .v{font-size:11px;color:var(--mute)}
+.bar .col{width:100%;border-radius:6px 6px 2px 2px;background:var(--surf2);min-height:3px}
+.bar.today .col{background:var(--amber)}
+.bar .d{font-size:11.5px;color:var(--mute)}
+.meter{height:8px;border-radius:99px;background:var(--surf2);overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;background:var(--teal);border-radius:99px}
+.stat{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.stat b{font-family:var(--disp);font-size:22px;display:block;line-height:1.1}
+.stat small{color:var(--mute);font-size:12px}
+.micbtn{width:84px;height:84px;border-radius:50%;border:0;background:var(--teal);color:var(--teal-ink);display:grid;place-items:center;margin:8px auto}
+.micbtn svg{width:34px;height:34px}
+.micbtn.live{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 14px color-mix(in srgb,var(--teal) 25%,transparent)}}
+.log .u{font-weight:700}.log .r{color:var(--mute);font-size:13px}.log .r.bad{color:var(--red)}
+.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;max-width:90%;text-align:center}
+.auth{max-width:420px;margin:0 auto;padding-block:max(40px,env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:14px}
+.auth h1{font-size:34px;line-height:1.05}
+.auth p{color:var(--mute);margin:0}
+.scan{width:90px;height:90px;border-radius:50%;border:3px solid var(--teal);margin:10px auto;display:grid;place-items:center;color:var(--teal);animation:pulse 1.2s infinite}
+.days{display:flex;gap:6px;flex-wrap:wrap}
+.days .opt{padding:7px 10px}
+.tag{font-size:11.5px;border-radius:99px;padding:2px 8px;background:var(--surf2);color:var(--mute);font-weight:500}
+.tag.admin{background:var(--amber-soft);color:var(--amber-d)}
+.hint{color:var(--mute);font-size:13px}
+.tip{display:flex;gap:10px;align-items:flex-start}
+.tip svg{color:var(--green);margin-top:2px}
+.hdr{flex-wrap:wrap}
+.brandline{flex-basis:100%;display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-bottom:-4px}
+.brand{font-family:var(--disp);font-weight:700;color:var(--ink);letter-spacing:.02em}
+.brand-hl{display:inline-block;font-family:var(--disp);font-weight:700;font-size:22px;background:var(--amber);color:#2a1c00;padding:5px 14px;border-radius:8px;align-self:flex-start;box-shadow:0 0 0 4px color-mix(in srgb,var(--amber) 30%,transparent)}
+.sheetbrand{text-align:center;font-size:12px;color:var(--mute);font-family:var(--disp);font-weight:700}
+.pagebrand{text-align:center;font-size:12px;color:var(--mute);font-family:var(--disp);font-weight:700;margin-top:24px}
+.sethead{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:20;padding:8px 0}
+.sethead h1{font-size:21px;text-align:center}
+.sgroup{margin-top:22px}
+.sgroup>h3{font-size:14px;letter-spacing:.06em;color:var(--teal);margin:0 0 8px 4px;font-weight:700}
+.scard{background:var(--surf);border:1px solid var(--line);border-radius:20px;padding:6px 14px}
+.srow{display:flex;align-items:center;gap:14px;padding:12px 0;width:100%;background:none;border:0;text-align:left;min-width:0;color:inherit}
+.srow+.srow{border-top:1px solid var(--line)}
+.srow .tile{width:42px;height:42px;border-radius:12px;background:var(--surf2);color:var(--teal);display:grid;place-items:center;flex:none}
+.srow .grow{flex:1;min-width:0}
+.srow b{display:block;font-weight:700}
+.srow small{display:block;color:var(--mute);font-size:13.5px}
+.srow .val{color:var(--mute);margin-left:auto;max-width:55%;text-align:right;overflow-wrap:anywhere}
+.srow.sel{background:color-mix(in srgb,var(--teal) 10%,transparent);border:1px solid var(--teal);border-radius:14px;padding:12px;margin:4px 0}
+.srow .chk{width:30px;height:30px;border-radius:50%;background:var(--teal);color:var(--teal-ink);display:grid;place-items:center;flex:none}
+.srow .chk svg{width:18px;height:18px}
+.btn.red{color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--surf));border-color:transparent}
+.btn.orange{color:var(--amber-d);background:var(--amber-soft);border-color:transparent}
+.signout{width:100%;margin-top:22px;color:var(--red);border:1.5px solid var(--red);background:transparent;border-radius:16px;padding:14px;font-weight:700;display:flex;gap:8px;align-items:center;justify-content:center}
+.tipb{display:flex;gap:10px;align-items:flex-start;background:color-mix(in srgb,var(--teal) 12%,var(--surf));border-radius:12px;padding:10px 12px;font-size:13.5px;margin-bottom:10px}
+.tipb svg{color:var(--teal)}
+.roomhd{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:0;text-align:left;color:inherit}
+.roomhd span{margin-left:auto;color:var(--mute);font-size:13px}
+.linkbtn{background:none;border:0;color:inherit;text-decoration:underline;padding:0;font:inherit}
+.fan-card.onoff .seg{display:none}
+.sval2{font-family:var(--disp);font-weight:700;font-size:19px}
+.sensor{display:flex;gap:12px;align-items:center}
+.sensor .tile{width:42px;height:42px;border-radius:12px;background:var(--surf2);color:var(--teal);display:grid;place-items:center;flex:none}
+.sensor.hot .tile{background:var(--amber-soft);color:var(--amber-d)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div id="root"></div>
+<div id="sheet"></div>
+<div id="toast" class="toast" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+
+<script>
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY = 'smart-home-iot-v1';
+const DAYS = ['S','M','T','W','T','F','S'];
+const DAYN = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const SPEEDS = ['Low','Medium','High','Max'];
+const FANW = [25,40,55,75];
+const ICONS = {
+ bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>',
+ plug:'<path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v5"/>',
+ fan:'<circle cx="12" cy="12" r="1.6"/><path d="M12 10.4C12 6 10.4 3 8.4 3.5c-2 .5-1 3.8 3.6 6.9zM13.6 12c4.4 0 7.4 1.6 6.9 3.6-.5 2-3.8 1-6.9-3.6zM12 13.6c0 4.4 1.6 7.4 3.6 6.9 2-.5 1-3.8-3.6-6.9zM10.4 12C6 12 3 10.4 3.5 8.4c.5-2 3.8-1 6.9 3.6z"/>',
+ home:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>',
+ mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>',
+ users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.5.6 4 2.5 4 6"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ wifi:'<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/>',
+ bt:'<path d="M6 7l12 10-6 5V2l6 5L6 17"/>',
+ ap:'<circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/>',
+ off:'<path d="M12 2v10M6.3 6.3a8 8 0 1 0 11.4 0"/>',
+ more:'<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
+ leaf:'<path d="M5 19c0-9 5-14 15-14 0 10-5 15-14 15M5 19c2-5 5-8 9-10"/>',
+ x:'<path d="M6 6l12 12M18 6L6 18"/>',
+ down:'<path d="M6 9l6 6 6-6"/>',
+ send:'<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>',
+ check:'<path d="M5 12.5l4.5 4.5L19 7"/>',
+ vibrate:'<rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4 8v8M20 8v8M1.5 10v4M22.5 10v4"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+ moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+ flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+ replay:'<path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/>',
+ lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ building:'<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/>',
+ chat:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+ at:'<circle cx="12" cy="12" r="3.5"/><path d="M15.5 12v1.5a2.5 2.5 0 0 0 5 0V12a8.5 8.5 0 1 0-3.5 6.9"/>',
+ idcard:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.5-2 5.5-2 6 0M14 10h4M14 14h4"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+ cloud:'<path d="M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.5 1.5A3.8 3.8 0 0 1 17.5 18z"/>',
+ expand:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+ refresh:'<path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4"/>',
+ bell:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/>',
+ warn:'<path d="M12 3l10 18H2zM12 10v5M12 18v.5"/>',
+ wifioff:'<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M3 3l18 18"/>',
+ logout:'<path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/>',
+ chevr:'<path d="M9 6l6 6-6 6"/>',
+ back:'<path d="M19 12H5M11 6l-6 6 6 6"/>'
+};
+const I = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||''}</svg>`;
+const uid = () => Math.random().toString(36).slice(2, 9);
+const dk = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+const hm = (d = new Date()) => String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+const fmtCd = t => { let s = Math.max(0, Math.round((t - Date.now())/1000)); const h = Math.floor(s/3600), m = Math.floor(s%3600/60); s %= 60;
+  return (h ? h + ':' + String(m).padStart(2,'0') : m) + ':' + String(s).padStart(2,'0'); };
+const kwh = wh => (wh/1000).toFixed(2);
+
+/* ---------- state ---------- */
+function mkDev(type, n, name, room, on, extra) {
+  return Object.assign({ id: uid(), type, name, room, on: !!on, onSince: on ? Date.now() : null, autoOff: null,
+    watts: type === 'light' ? 9 : 60, speed: 2, wh: 0 }, extra || {});
+}
+function mkHome(name, devices) {
+  const dayWh = {};
+  const base = [1900, 2300, 1700, 2600, 2100, 1800];
+  for (let i = 1; i <= 6; i++) { const d = new Date(); d.setDate(d.getDate() - i); dayWh[dk(d)] = base[i-1]; }
+  dayWh[dk()] = 0;
+  return { id: uid(), name, devices, eco: false, dayWh, today: dk(), sampleHistory: true, schedules: [],
+    members: [{ email: 'family@example.com', name: 'Family', role: 'Member' }, { email: 'guest@example.com', name: 'Guest', role: 'Viewer' }] };
+}
+function protoHome() {
+  const p = mkHome('Prototype Room', [mkDev('light', 1, 'LED light', 'Room', false, { watts: 2 }), mkDev('fan', 1, 'Mini fan', 'Room', false, { watts: 3, onoff: true })]);
+  p.proto = true; p.sampleHistory = false; p.dayWh = {}; p.dayWh[dk()] = 0; return p;
+}
+function fresh() {
+  const h1 = mkHome('My Home', [
+    mkDev('light',1,'Living room light','Living room',true), mkDev('light',2,'Bedroom light','Bedroom',false),
+    mkDev('light',3,'Kitchen light','Kitchen',false), mkDev('light',4,'Balcony light','Balcony',false),
+    mkDev('plug',1,'Phone charger','Bedroom',true,{watts:15}), mkDev('plug',2,'Laptop charger','Study',false,{watts:65}),
+    mkDev('fan',1,'Ceiling fan','Living room',true,{speed:2})]);
+  const h2 = mkHome('Hostel Room', [
+    mkDev('light',1,'Room light','Room',false), mkDev('light',2,'Study lamp','Desk',false),
+    mkDev('plug',1,'Extension board','Desk',false,{watts:80}), mkDev('fan',1,'Fan','Room',false)]);
+  return { v: 2, user: null, accounts: {}, perms: { bluetooth: null, location: null, mic: null }, phone: { wifi: true, bluetooth: true, location: true, inRange: true }, homeId: h1.id, homes: [h1, h2], conn: 'wifi', tariff: 8, scale: 1, viewAs: '', fw: { ver: '2.3.1', latest: '2.4.0', auto: true }, last: Date.now(), activity: [] };
+}
+const SET0 = { vibrate: true, theme: 'system', walk: false, tips: false, autoExpand: true, refresh: 15, notifyActivity: true };
+let S, UI = { view: 'main', open: {}, pwOpen: false, lastSync: Date.now(), tab: 'control', sheet: null, voiceLog: [], draft: null, wiz: null, listening: false };
+function load() { try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; } if (!S || S.v !== 2) S = fresh(); S.set = Object.assign({}, SET0, S.set || {}); S.notifs = S.notifs || []; S.live = Object.assign({ on: false, ip: '192.168.4.1', status: '', homeId: '', mode: 'http', key: '', broker: 'wss://broker.emqx.io:8084/mqtt' }, S.live || {});
+  if (!S.homes.some(h => h.proto)) { const p = protoHome(); if (S.user) p.members.unshift({ email: S.user.email, name: S.user.name, role: 'Admin' }); S.homes.unshift(p); S.homeId = p.id; if (!S.live.on) S.live.homeId = p.id; }
+  S.sim = Object.assign({ motion: false, dark: false, auto: true, idle: 5, lastMotion: 0, motionUntil: 0 }, S.sim || {}); }
+function save() { S.last = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+const H = () => S.homes.find(h => h.id === S.homeId) || S.homes[0];
+function role() { if (S.viewAs) return S.viewAs; const m = H().members.find(m => m.email === S.user.email); return m ? m.role : 'Viewer'; }
+const canControl = () => role() !== 'Viewer';
+const isAdmin = () => role() === 'Admin';
+const pw = d => d.type === 'fan' && !d.onoff ? FANW[(d.speed||1)-1] : d.watts;
+const nowW = h => h.devices.reduce((a, d) => a + (d.on ? pw(d) : 0), 0);
+const idxOf = (h, d) => h.devices.filter(x => x.type === d.type).indexOf(d) + 1;
+const label = (h, d) => d.name;
+
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2600); }
+function notif(text, kind) { S.notifs.unshift({ t: Date.now(), text, kind }); S.notifs.length = Math.min(S.notifs.length, 50); }
+function act(h, text, src) {
+  if (S.set.notifyActivity && src !== 'setup') { notif(`${text} (${h.name})`, 'Activity'); toast(text); }
+  S.activity.unshift({ t: Date.now(), text, src, home: h.name }); S.activity.length = Math.min(S.activity.length, 30);
+}
+
+/* ---------- device commands ---------- */
+function cmd(h, d, patch, src = 'app') {
+  if (src !== 'device' && src !== 'manual') {
+    if (!canControl()) { toast('Viewers can watch but not control devices.'); return false; }
+    const le = linkIssue(S.conn); if (le) { toast(le.text); return false; }
+  }
+  const prev = { on: d.on, speed: d.speed };
+  if (patch.speed != null) {
+    let sp = patch.speed;
+    if (h.eco && sp > 2) { sp = 2; toast('Eco mode keeps the fan at Medium or lower.'); }
+    d.speed = sp;
+  }
+  if (patch.on !== undefined && patch.on !== d.on) {
+    d.on = patch.on; d.onSince = d.on ? Date.now() : null;
+    if (!d.on) d.autoOff = null;
+    else if (h.eco && d.type !== 'light' && !d.autoOff) d.autoOff = Date.now() + 120*60000;
+    act(h, `${d.name} turned ${d.on ? 'on' : 'off'}`, src);
+  } else if (patch.speed != null) act(h, `${d.name} speed ${SPEEDS[d.speed-1]}`, src);
+  save();
+  if (S.live.on && src !== 'manual') liveSend(h, d, prev);
+  return true;
+}
+
+/* ---------- energy + timers engine (runs every second) ---------- */
+function addEnergy(sec, scale) {
+  const key = dk();
+  for (const h of S.homes) {
+    if (h.today !== key) { h.today = key; h.devices.forEach(d => d.wh = 0); h.dayWh[key] = 0; }
+    for (const d of h.devices) if (d.on) { const wh = pw(d) * sec / 3600 * scale; d.wh += wh; h.dayWh[key] = (h.dayWh[key]||0) + wh; }
+  }
+}
+function runSchedules() {
+  const n = new Date(), stamp = dk(n) + ' ' + hm(n);
+  let fired = false;
+  for (const h of S.homes) for (const s of h.schedules) {
+    if (!s.enabled || s.time !== hm(n) || s.last === stamp) continue;
+    if (s.days.length && !s.days.includes(n.getDay())) continue;
+    const d = h.devices.find(x => x.id === s.deviceId); if (!d) continue;
+    s.last = stamp; if (!s.days.length) s.enabled = false;
+    cmd(h, d, s.action === 'on' ? { on: true, speed: d.type === 'fan' ? s.speed : undefined } : { on: false }, 'device');
+    toast(`Schedule ran: ${d.name} ${s.action}`); fired = true;
+  }
+  return fired;
+}
+function tick() {
+  if (!S.user) return;
+  addEnergy(1, S.scale);
+  let changed = runSchedules();
+  for (const h of S.homes) for (const d of h.devices) if (d.autoOff && d.autoOff <= Date.now()) { cmd(h, d, { on: false }, 'device'); toast(`${d.name} switched off by its timer`); changed = true; }
+  if (S.set.refresh && Date.now() - UI.lastSync >= S.set.refresh * 1000) { UI.lastSync = Date.now(); if (S.live.on) liveSync(false); }
+  if (S.live.on && S.live.mode === 'http' && Date.now() - (UI.lastPoll || 0) >= 3000 && !document.hidden) { UI.lastPoll = Date.now(); liveSync(false); }
+  if (simAuto()) changed = true;
+  tick.n = (tick.n||0) + 1; if (tick.n % 5 === 0) save();
+  if (changed && !UI.sheet) render(); else live();
+}
+function live() {
+  const h = H();
+  const set = (k, v) => document.querySelectorAll(`[data-live="${k}"]`).forEach(e => e.textContent = v);
+  const w = nowW(h);
+  set('now', w); set('count', h.devices.filter(d => d.on).length); set('sync', syncTxt());
+  h.devices.forEach(d => { if (d.autoOff) set('cd-' + d.id, fmtCd(d.autoOff)); });
+  const today = h.dayWh[dk()] || 0;
+  set('todayKwh', kwh(today)); set('todayCost', (today/1000*S.tariff).toFixed(2));
+  const col = document.querySelector('[data-live-col="today"]'); if (col) col.style.height = barH(today, chartMax(h)) + '%';
+  set('v-today', kwh(today));
+  const tot = h.devices.reduce((a, d) => a + d.wh, 0) || 1;
+  h.devices.forEach(d => { set('dw-' + d.id, kwh(d.wh)); const m = document.querySelector(`[data-live-meter="${d.id}"]`); if (m) m.style.width = (d.wh / tot * 100) + '%'; });
+}
+
+/* ---------- voice parser ---------- */
+function parseVoice(text) {
+  const h = H();
+  let t = ' ' + text.toLowerCase().replace(/[.,!?]/g, '') + ' ';
+  t = t.replace(/\b(one|two|three|four)\b/g, m => ({one:1,two:2,three:3,four:4})[m]);
+  const off = /\b(off|stop|disable|close)\b/.test(t), on = /\b(on|start|enable|open)\b/.test(t);
+  let speed = null;
+  const sn = t.match(/speed\s*(\d)/); if (sn) speed = Math.min(4, Math.max(1, +sn[1]));
+  else if (/\b(low|slow)\b/.test(t)) speed = 1; else if (/\b(medium|mid)\b/.test(t)) speed = 2;
+  else if (/\b(high)\b/.test(t)) speed = 3; else if (/\b(max|maximum|full)\b/.test(t)) speed = 4;
+  let targets = [];
+  const all = /\b(all|everything)\b/.test(t);
+  const typeRe = { light: /\b(lights?|lamps?|bulbs?)\b/, plug: /\b(plugs?|sockets?)\b/, fan: /\bfans?\b/ };
+  if (all) {
+    const ty = Object.keys(typeRe).filter(k => typeRe[k].test(t));
+    targets = h.devices.filter(d => !ty.length || ty.includes(d.type));
+  } else {
+    const nm = { light: /\b(?:light|lamp|bulb)\s*(\d)/, plug: /\b(?:plug|socket)\s*(\d)/, fan: /\bfan\s*(\d)?/ };
+    for (const k of ['light','plug','fan']) { const m = t.match(nm[k]); if (m) {
+      const list = h.devices.filter(d => d.type === k); const d = list[(m[1] ? +m[1] : 1) - 1]; if (d) targets.push(d); } }
+    h.devices.forEach(d => { if (t.includes(' ' + d.name.toLowerCase() + ' ') && !targets.includes(d)) targets.push(d); });
+  }
+  if (!targets.length) return { ok: false, msg: 'No matching device. Try "turn on light 2".' };
+  if (speed == null && !on && !off) return { ok: false, msg: 'Say "on" or "off", or a fan speed.' };
+  const done = [];
+  for (const d of targets) {
+    let ok;
+    if (d.type === 'fan' && speed != null && !off) ok = cmd(h, d, { on: true, speed }, 'voice');
+    else ok = cmd(h, d, { on: off ? false : true }, 'voice');
+    if (!ok) return { ok: false, msg: 'Command blocked. Check connection and role.' };
+    done.push(d.name + (d.type === 'fan' && speed != null && !off ? ' ' + SPEEDS[d.speed-1] : off ? ' off' : ' on'));
+  }
+  return { ok: true, msg: done.join(', ') };
+}
+function runVoice(text) {
+  text = text.trim(); if (!text) return;
+  const r = parseVoice(text);
+  UI.voiceLog.unshift({ text, ok: r.ok, msg: r.msg }); UI.voiceLog.length = Math.min(UI.voiceLog.length, 8);
+  render();
+}
+function startMic() {
+  if (!S.perms.mic) { UI.sheet = { t: 'perms' }; render(); toast('Allow the microphone to use voice control.'); return; }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast('Voice input is not available here. Type the command instead.'); return; }
+  try {
+    const r = new SR(); r.lang = 'en-US'; r.interimResults = false;
+    r.onresult = e => runVoice(e.results[0][0].transcript);
+    r.onerror = () => { UI.listening = false; render(); toast('Microphone blocked. Type the command instead.'); };
+    r.onend = () => { UI.listening = false; render(); };
+    UI.listening = true; r.start(); render();
+  } catch (e) { toast('Microphone blocked. Type the command instead.'); }
+}
+
+/* ---------- views ---------- */
+const connInfo = { wifi: ['wifi','Wi-Fi','Remote control from anywhere'], bluetooth: ['bt','Bluetooth','Within about 2 m, works without internet'],
+  softap: ['ap','SoftAP','Direct link to the device hotspot'], offline: ['off','Offline','Simulate no connection'] };
+
+function pill() {
+  const [ic, nm] = connInfo[S.conn];
+  return `<button class="pill ${linkIssue(S.conn) ? 'bad' : 'ok'}" data-act="conn-sheet" aria-label="Connection: ${nm}">${I(ic)}${nm}</button>`;
+}
+function header() {
+  const h = H();
+  return `<header class="hdr"><div class="brandline"><span class="brand">Arslan.Tech.in</span><span>Smart Home</span></div><button class="home-btn" data-act="home-sheet"><div style="min-width:0"><h1>${esc(h.name)}</h1><small>${role()}${S.viewAs ? ' (preview)' : ''} · tap to switch home</small></div>${I('down')}</button>
+  <span class="spacer"></span>${pill()}<button class="icon-btn" data-act="open-settings" aria-label="Settings">${I('gear')}</button></header>`;
+}
+function devCard(d) {
+  const h = H(), ro = !canControl();
+  const ic = d.type === 'light' ? 'bulb' : d.type;
+  const w = d.on ? pw(d) : 0;
+  const top = `<div class="dev-top"><div class="ico ${d.type === 'fan' && d.on ? 'spin s' + d.speed : ''}">${I(ic)}</div>
+    <button class="icon-btn" data-act="dev-menu" data-id="${d.id}" aria-label="Settings for ${esc(d.name)}">${I('more')}</button></div>`.replace('<button class="icon-btn"', `<span style="display:flex"><button class="icon-btn" data-act="dev-menu" data-id="${d.id}" aria-label="Timer for ${esc(d.name)}">${I('clock')}</button><button class="icon-btn"`).replace('</button></div>', '</button></span></div>');
+  const cd = d.autoOff && d.on ? `<div class="chip">${I('clock')}<span data-live="cd-${d.id}">${fmtCd(d.autoOff)}</span></div>` : '';
+  const sw = `<button class="sw" role="switch" aria-checked="${d.on}" aria-label="${esc(d.name)} power" data-act="toggle" data-id="${d.id}" ${ro ? 'disabled' : ''}><i></i></button>`;
+  if (d.type === 'fan') {
+    return `<div class="card dev fan-card ${d.onoff ? 'onoff' : ''} on-${d.on} ${d.on ? 'on' : ''} fan span2">
+      <div class="fan-row"><div class="ico ${d.on ? 'spin s' + d.speed : ''}">${I('fan')}</div>
+      <div class="grow" style="flex:1;min-width:0"><div class="dev-name">${esc(d.name)}</div><div class="dev-meta">${esc(d.room)} · <span class="mono">${w} W</span></div>${cd}</div>
+      ${sw}<button class="icon-btn" data-act="dev-menu" data-id="${d.id}" aria-label="Timer for ${esc(d.name)}">${I('clock')}</button><button class="icon-btn" data-act="dev-menu" data-id="${d.id}" aria-label="Settings for ${esc(d.name)}">${I('more')}</button></div>
+      <div class="seg" role="group" aria-label="Fan speed">${SPEEDS.map((s, i) => `<button data-act="speed" data-id="${d.id}" data-v="${i+1}" aria-pressed="${d.on && d.speed === i+1}" ${ro ? 'disabled' : ''}>${s}</button>`).join('')}</div></div>`;
+  }
+  return `<div class="card dev ${d.type} ${d.on ? 'on' : ''}">${top}<div class="dev-name">${esc(d.name)}</div>
+    <div class="dev-meta">${esc(d.room)} · <span class="mono">${w} W</span></div>${cd}<div style="height:30px"></div>${sw}</div>`;
+}
+function pageControl() {
+  const h = H(), ro = !canControl();
+  return `${ro ? `<div class="banner">You are a Viewer in this home. Controls are read-only.</div>` : ''}
+  ${quickCards()}
+  <div class="sum"><div>${I('bolt')}</div><div><div class="big"><span class="mono" data-live="now">${nowW(h)}</span> W</div><small><span data-live="count">${h.devices.filter(d => d.on).length}</span> devices on · <button class="linkbtn" data-act="refresh-now" aria-label="Refresh now"><span data-live="sync">${syncTxt()}</span></button></small></div>
+    <button class="btn on-teal sm" data-act="all-off" ${ro ? 'disabled' : ''}>${I('off')} All off</button></div>
+  ${h.eco ? `<div class="banner" style="margin-top:10px;background:var(--surf2);color:var(--green)">Eco mode is on: fan capped at Medium, 2 h auto-off.</div>` : ''}
+  ${sensorCard(h)}
+  ${roomsHTML(h)}
+  ${isAdmin() ? `<button class="btn span2" style="width:100%;margin-top:16px" data-act="add-dev">${I('plus')} Add a device</button>` : ''}
+  <div class="sec"><h2>Recent activity</h2></div>
+  <div class="card stack">${S.activity.filter(a => a.home === h.name).slice(0, 5).map(a => `<div class="row"><div class="grow"><b style="font-weight:500">${esc(a.text)}</b><small>${new Date(a.t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})} · ${a.src}</small></div></div>`).join('') || '<span class="hint">Nothing yet. Switch a device and it shows up here.</span>'}</div>`;
+}
+function pageTimers() {
+  const h = H(), ro = !canControl();
+  const running = h.devices.filter(d => d.autoOff && d.on);
+  return `<div class="sec"><h2>Countdowns</h2><span>${running.length} running</span></div>
+  <div class="stack">${running.map(d => `<div class="card row"><div class="grow"><b>${esc(d.name)}</b><small>turns off in</small></div><span class="mono" style="font-size:20px" data-live="cd-${d.id}">${fmtCd(d.autoOff)}</span><button class="btn sm" data-act="cancel-autooff" data-id="${d.id}">Cancel</button></div>`).join('') || '<div class="card hint">No countdowns. Open a device menu and pick "Turn off after".</div>'}</div>
+  <div class="sec"><h2>Schedules</h2><button class="btn sm primary" data-act="sched-new" ${ro ? 'disabled' : ''}>${I('plus')} New</button></div>
+  <div class="stack">${h.schedules.map(s => { const d = h.devices.find(x => x.id === s.deviceId); if (!d) return '';
+    return `<div class="card row"><div class="grow"><b>${esc(d.name)} ${s.action === 'on' ? 'on' + (d.type === 'fan' ? ' · ' + SPEEDS[s.speed-1] : '') : 'off'}</b>
+    <small><span class="mono">${s.time}</span> · ${s.days.length ? s.days.map(x => DAYN[x]).join(' ') : 'Once'}</small></div>
+    <button class="sw" role="switch" aria-checked="${s.enabled}" aria-label="Enable schedule" data-act="sched-toggle" data-id="${s.id}" ${ro ? 'disabled' : ''}><i></i></button>
+    <button class="icon-btn" data-act="sched-del" data-id="${s.id}" aria-label="Delete schedule" ${ro ? 'disabled' : ''}>${I('x')}</button></div>`; }).join('') || '<div class="card hint">No schedules yet. Schedules are saved on the device, so they run even when your phone is away.</div>'}</div>`;
+}
+function chartMax(h) { const vals = chartDays(h).map(x => x.v); return Math.max(1000, ...vals); }
+function chartDays(h) { const out = []; for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); out.push({ k: dk(d), l: DAYN[d.getDay()], v: h.dayWh[dk(d)] || 0, today: i === 0 }); } return out; }
+const barH = (v, max) => Math.max(2, v / max * 100);
+function pageEnergy() {
+  const h = H(), today = h.dayWh[dk()] || 0, days = chartDays(h), max = chartMax(h);
+  const prev = days.filter(x => !x.today && x.v > 0), avg = prev.length ? prev.reduce((a, x) => a + x.v, 0) / prev.length : today;
+  const tot = h.devices.reduce((a, d) => a + d.wh, 0) || 1;
+  const tips = [];
+  const fan = h.devices.find(d => d.type === 'fan' && d.on && d.speed > 2);
+  if (fan && !h.eco) tips.push(`${fan.name} is on ${SPEEDS[fan.speed-1]}. Medium uses ${FANW[1]} W instead of ${pw(fan)} W, saving ${pw(fan) - FANW[1]} W.`);
+  h.devices.filter(d => d.on && d.onSince && Date.now() - d.onSince > 3*3600*1000 && !d.autoOff).forEach(d => tips.push(`${d.name} has been on for ${Math.floor((Date.now() - d.onSince)/3600000)} h. Set an auto-off timer.`));
+  if (!h.eco) tips.push('Turn on Eco mode to cap the fan at Medium and add a 2 h auto-off to plugs and fan.');
+  tips.push('A 9 W LED bulb gives similar light to a 60 W filament bulb and uses 85% less power.');
+  return `<div class="card"><div class="stat">
+    <div><b class="mono" data-live="now">${nowW(h)}</b><small>Watts now</small></div>
+    <div><b class="mono" data-live="todayKwh">${kwh(today)}</b><small>kWh today</small></div>
+    <div><b class="mono">₹<span data-live="todayCost">${(today/1000*S.tariff).toFixed(2)}</span></b><small>Cost today</small></div></div></div>
+  <div class="sec"><h2>Last 7 days</h2><span>kWh</span></div>
+  <div class="card"><div class="bars">${days.map(x => `<div class="bar ${x.today ? 'today' : ''}"><span class="v mono" ${x.today ? 'data-live="v-today"' : ''}>${kwh(x.v)}</span><div class="col" ${x.today ? 'data-live-col="today"' : ''} style="height:${barH(x.v, max)}%"></div><span class="d">${x.today ? 'Today' : x.l}</span></div>`).join('')}</div>
+  ${h.sampleHistory ? '<p class="hint" style="margin:10px 0 0">Earlier days are example data. Today fills in live as devices run.</p>' : ''}</div>
+  <div class="sec"><h2>Where it goes today</h2><span>kWh</span></div>
+  <div class="card stack">${h.devices.map(d => `<div><div class="row"><span class="grow">${esc(d.name)}</span><span class="mono" data-live="dw-${d.id}">${kwh(d.wh)}</span></div><div class="meter"><i data-live-meter="${d.id}" style="width:${d.wh / tot * 100}%"></i></div></div>`).join('')}</div>
+  <div class="sec"><h2>Eco mode</h2></div>
+  <div class="card row"><div>${I('leaf')}</div><div class="grow"><b>Save energy automatically</b><small>Fan capped at Medium. Plugs and fan auto-off after 2 h.</small></div>
+    <button class="sw" role="switch" aria-checked="${h.eco}" aria-label="Eco mode" data-act="eco" ${isAdmin() ? '' : 'disabled'}><i></i></button></div>
+  <div class="card" style="margin-top:10px"><b>Projected this month</b><div class="mono" style="font-size:22px;margin-top:4px">${(avg*30/1000).toFixed(0)} kWh · ₹${(avg*30/1000*S.tariff).toFixed(0)}</div><small class="hint">Based on your average day at ₹${S.tariff}/kWh.</small></div>
+  <div class="sec"><h2>Tips for you</h2></div>
+  <div class="card stack">${tips.map(t => `<div class="tip">${I('leaf')}<span>${esc(t)}</span></div>`).join('')}</div>`;
+}
+function pageVoice() {
+  return `<div class="card" style="text-align:center"><b>Voice control</b><p class="hint" style="margin:4px 0 0">Speak in English, or type the command below.</p>
+  <button class="micbtn ${UI.listening ? 'live' : ''}" data-act="mic" aria-label="Start listening">${I('mic')}</button>
+  <form id="vform" class="row" style="margin-top:6px"><input id="vtext" type="text" placeholder='e.g. "turn on light 2"' autocomplete="off" style="flex:1"><button class="btn primary" aria-label="Run command">${I('send')}</button></form></div>
+  <div class="sec"><h2>Try saying</h2></div>
+  <div class="opts">${['turn on light 1','turn off light 3','fan speed high','fan low','plug 1 off','turn off all lights','switch off everything'].map(x => `<button class="opt" data-act="say" data-v="${x}">${x}</button>`).join('')}</div>
+  <div class="sec"><h2>History</h2></div>
+  <div class="card stack log">${UI.voiceLog.map(l => `<div><div class="u">"${esc(l.text)}"</div><div class="r ${l.ok ? '' : 'bad'}">${l.ok ? 'Done: ' : ''}${esc(l.msg)}</div></div>`).join('') || '<span class="hint">Commands you run appear here.</span>'}</div>`;
+}
+function pageHomes() {
+  const h = H(), adm = isAdmin();
+  return `<div class="sec"><h2>My homes</h2><button class="btn sm" data-act="home-new">${I('plus')} Add home</button></div>
+  <div class="stack">${S.homes.map(x => `<button class="choice" data-act="home-pick" data-id="${x.id}" aria-pressed="${x.id === h.id}">${I('home')}<div><b>${esc(x.name)}</b><small>${x.devices.length} devices · ${x.members.length + 1} people</small></div></button>`).join('')}</div>
+  <div class="sec"><h2>People in ${esc(h.name)}</h2></div>
+  <div class="card stack">
+    <div class="row"><div class="avatar">${esc(S.user.name.charAt(0).toUpperCase())}</div><div class="grow"><b>${esc(S.user.name)} (you)</b><small>${esc(S.user.email)}</small></div><span class="tag admin">Admin</span></div>
+    ${h.members.filter(m => m.email !== S.user.email).map(m => `<div class="row"><div class="avatar" style="background:var(--surf2);color:var(--mute)">${esc(m.name.charAt(0).toUpperCase())}</div><div class="grow"><b>${esc(m.name)}</b><small>${esc(m.email)}</small></div>
+      <select data-chg="member-role" data-email="${esc(m.email)}" style="width:auto" aria-label="Role for ${esc(m.name)}" ${adm ? '' : 'disabled'}>${['Admin','Member','Viewer'].map(r => `<option ${m.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select>
+      <button class="icon-btn" data-act="member-del" data-email="${esc(m.email)}" aria-label="Remove ${esc(m.name)}" ${adm ? '' : 'disabled'}>${I('x')}</button></div>`).join('')}
+    <p class="hint" style="margin:0">Admin manages devices and people. Member controls devices. Viewer only watches.</p></div>
+  ${adm ? `<div class="card stack" style="margin-top:10px"><b>Invite someone</b>
+    <label class="f">Email<input id="inv-email" type="email" placeholder="friend@example.com"></label>
+    <label class="f">Role<select id="inv-role"><option>Member</option><option>Viewer</option><option>Admin</option></select></label>
+    <button class="btn primary" data-act="invite">Send invite</button></div>` : ''}
+  <div class="sec"><h2>Phone state (simulate)</h2></div>
+  <div class="card stack"><p class="hint" style="margin:0">Flip these to see how the app reacts, as on a real phone.</p>${[['wifi','Wi-Fi'],['bluetooth','Bluetooth'],['location','Location'],['inRange','Phone within 2 m of device']].map(([k, n]) => `<div class="row"><span class="grow">${n}</span><button class="sw" role="switch" aria-checked="${S.phone[k]}" aria-label="${n}" data-act="phone" data-v="${k}"><i></i></button></div>`).join('')}</div>
+  <button class="btn" style="width:100%;margin-top:16px" data-act="open-settings">${I('gear')} Open settings</button>
+  <p class="hint">Data stays in this browser. Devices here are simulated; the ESP32 firmware file shows how a real board would answer the same commands.</p>`;
+}
+function shell() {
+  if (UI.view === 'settings') return settingsView();
+  if (UI.view === 'notifs') return notifsView();
+  const tabs = [['control','Control','home'],['timers','Timers','clock'],['energy','Energy','bolt'],['voice','Voice','mic'],['homes','Homes','users']];
+  const page = { control: pageControl, timers: pageTimers, energy: pageEnergy, voice: pageVoice, homes: pageHomes }[UI.tab]();
+  return `<div class="app">${header()}<main>${tipHTML()}${page}</main><div class="pagebrand">Made by Arslan.Tech.in</div></div>
+  <nav class="nav" aria-label="Main">${tabs.map(([k, n, ic]) => `<button data-act="tab" data-v="${k}" ${UI.tab === k ? 'aria-current="page"' : ''}>${I(ic)}${n}</button>`).join('')}</nav>`;
+}
+function auth() {
+  return `<div class="auth"><div class="ico" style="background:var(--teal);color:var(--teal-ink);width:56px;height:56px;border-radius:18px">${I('home')}</div>
+  <h1>Smart Home IoT</h1><p>Control lights, plugs and a fan from your phone, and see what they cost to run.</p>
+  <form id="aform" class="stack"><label class="f">Your name<input id="a-name" type="text" required autocomplete="name"></label>
+  <label class="f">Email<input id="a-email" type="email" required autocomplete="email"></label>
+  <button class="btn primary">Create account</button></form>
+  <button class="btn" data-act="demo">Try with a demo account</button>
+  <p class="hint">No server involved. Your account and homes are saved only in this browser.</p></div>`;
+}
+
+/* ---------- sheets ---------- */
+function sheetHTML() {
+  const s = UI.sheet; if (!s) return '';
+  const h = H(); let body = '';
+  if (s.t === 'conn') body = `<h2>Connection</h2>${Object.entries(connInfo).map(([k, [ic, n, d]]) => `<button class="choice" data-act="setconn" data-v="${k}" aria-pressed="${S.conn === k}">${I(ic)}<div><b>${n}</b><small>${d}</small></div></button>`).join('')}`;
+  else if (s.t === 'homes') body = `<h2>Switch home</h2>${S.homes.map(x => `<button class="choice" data-act="home-pick" data-id="${x.id}" aria-pressed="${x.id === h.id}">${I('home')}<div><b>${esc(x.name)}</b></div></button>`).join('')}<button class="btn" data-act="home-new">${I('plus')} Add home</button>`;
+  else if (s.t === 'prov') body = `<h2>Set up board Wi-Fi</h2><p class="hint" style="margin:0">1. Join the phone to the board Wi-Fi <b>ESP32_SmartHome</b> (password 12345678).<br>2. Enter your home Wi-Fi below and send. The board restarts and joins it.</p><label class="f">Home Wi-Fi name<input id="prov-ssid" type="text" autocomplete="off" autocapitalize="off"></label><label class="f">Home Wi-Fi password<input id="prov-pass" type="password" autocomplete="off"></label><p class="hint" style="margin:0">Home key sent to the board: <span class="mono">${esc(S.live.key)}</span></p><button class="btn primary" data-act="prov-send">Send to board</button>`;
+  else if (s.t === 'confirm') body = s.kind === 'factory'
+    ? `<h2>Factory reset?</h2><p class="hint" style="margin:0">This deletes all your homes, rooms and devices. Your account stays.</p><button class="btn red" data-act="confirm-yes">${I('warn')} Reset all</button>`
+    : `<h2>Reset device networks?</h2><p class="hint" style="margin:0">Devices forget the Wi-Fi network but keep their data. Set them up again over Bluetooth or SoftAP.</p><button class="btn orange" data-act="confirm-yes">Reset networks</button>`;
+  else if (s.t === 'tour') { const t = TOUR[UI.tourI] || TOUR[0]; body = `<h2>${t[0]}</h2><p style="margin:0">${t[1]}</p><div class="hint">Step ${UI.tourI + 1} of ${TOUR.length}</div><button class="btn primary" data-act="tour-next">${UI.tourI === TOUR.length - 1 ? 'Finish' : 'Next'}</button>`; }
+  else if (s.t === 'newhome') body = `<h2>New home</h2><label class="f">Name<input id="nh-name" type="text" placeholder="Grandma's house"></label><button class="btn primary" data-act="home-create">Create home</button>`;
+  else if (s.t === 'perms') body = `<h2>Allow access</h2><p class="hint" style="margin:0">The app needs these to find and talk to your device.</p>${[['bluetooth','bt','Bluetooth','Connect to the device within 2 m'],['location','ap','Location','Android needs it to scan for nearby devices'],['mic','mic','Microphone','Voice commands']].map(([k, ic, n, dsc]) => `<div class="card row">${I(ic)}<div class="grow"><b>${n}</b><small>${dsc}${S.perms[k] === true ? ' · allowed' : S.perms[k] === false ? ' · denied' : ''}</small></div><button class="btn sm primary" data-act="perm" data-v="${k}:1">Allow</button><button class="btn sm" data-act="perm" data-v="${k}:0">Deny</button></div>`).join('')}`;
+  else if (s.t === 'contact') body = `<h2>Contact us</h2><label class="f">Subject<input id="sp-sub" type="text" placeholder="Device will not connect"></label><label class="f">Message<textarea id="sp-msg" rows="4" style="width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;font:inherit;color:var(--ink)"></textarea></label><button class="btn primary" data-act="send-support">Send message</button>`;
+  else if (s.t === 'dev') { const d = h.devices.find(x => x.id === s.id); if (!d) return '';
+    const adm = isAdmin();
+    body = `<h2>${esc(d.name)}</h2>
+    <label class="f">Name<input type="text" value="${esc(d.name)}" data-chg="dev-name" data-id="${d.id}" ${adm ? '' : 'disabled'}></label>
+    <label class="f">Room<input type="text" value="${esc(d.room)}" data-chg="dev-room" data-id="${d.id}" ${adm ? '' : 'disabled'}></label>
+    ${d.type !== 'fan' ? `<label class="f">Power rating (watts)<input type="number" min="1" max="3000" value="${d.watts}" data-chg="dev-watts" data-id="${d.id}" ${adm ? '' : 'disabled'}></label>` : ''}
+    <div><div class="hint" style="margin-bottom:6px">Turn off after</div><div class="opts">${[[1,'1 min'],[15,'15 min'],[30,'30 min'],[60,'1 h'],[120,'2 h']].map(([m, n]) => `<button class="opt" data-act="autooff" data-id="${d.id}" data-v="${m}" ${canControl() ? '' : 'disabled'}>${n}</button>`).join('')}</div></div>
+    <button class="btn" data-act="manual" data-id="${d.id}">Flip the wall switch (simulate)</button>
+    ${adm ? `<button class="btn danger" data-act="del-dev" data-id="${d.id}">Remove device</button>` : ''}`; }
+  else if (s.t === 'sched') { const dr = UI.draft;
+    const d = h.devices.find(x => x.id === dr.deviceId);
+    body = `<h2>New schedule</h2>
+    <label class="f">Device<select data-chg="dr-dev">${h.devices.map(x => `<option value="${x.id}" ${x.id === dr.deviceId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+    <div class="opts"><button class="opt" data-act="dr-action" data-v="on" aria-pressed="${dr.action === 'on'}">Turn on</button><button class="opt" data-act="dr-action" data-v="off" aria-pressed="${dr.action === 'off'}">Turn off</button></div>
+    ${d && d.type === 'fan' && dr.action === 'on' ? `<div class="opts">${SPEEDS.map((n, i) => `<button class="opt" data-act="dr-speed" data-v="${i+1}" aria-pressed="${dr.speed === i+1}">${n}</button>`).join('')}</div>` : ''}
+    <label class="f">Time<input type="time" value="${dr.time}" data-chg="dr-time"></label>
+    <div><div class="hint" style="margin-bottom:6px">Repeat (none selected means once)</div><div class="days">${DAYS.map((n, i) => `<button class="opt" data-act="dr-day" data-v="${i}" aria-label="${DAYN[i]}" aria-pressed="${dr.days.includes(i)}">${n}</button>`).join('')}</div></div>
+    <button class="btn primary" data-act="dr-save">Save schedule</button>`; }
+  else if (s.t === 'wiz') { const w = UI.wiz;
+    if (w.step === 0) body = `<h2>Add a device</h2><p class="hint" style="margin:0">Hold the board's setup button for 3 seconds until its LED blinks, then pick how to reach it.</p>
+      <button class="choice" data-act="wiz-method" data-v="bluetooth">${I('bt')}<div><b>Bluetooth</b><small>Stand within 2 m of the board</small></div></button>
+      <button class="choice" data-act="wiz-method" data-v="softap">${I('ap')}<div><b>SoftAP</b><small>Join the board's own Wi-Fi hotspot</small></div></button>`;
+    else if (w.step === 1) body = `<h2>Searching</h2><div class="scan">${I(w.method === 'bluetooth' ? 'bt' : 'ap')}</div><p class="hint" style="text-align:center;margin:0">${w.method === 'bluetooth' ? 'Scanning for Bluetooth devices' : 'Looking for the ESP32_SmartHome hotspot'}</p>`;
+    else if (w.step === 2) body = `<h2>Found ESP32-SH-${w.code}</h2>
+      <label class="f">What is it?<select data-chg="wiz-type"><option value="light" ${w.type === 'light' ? 'selected' : ''}>Light</option><option value="plug" ${w.type === 'plug' ? 'selected' : ''}>Plug</option><option value="fan" ${w.type === 'fan' ? 'selected' : ''}>Fan</option></select></label>
+      <label class="f">Name<input id="wiz-name" type="text" value="${esc(w.name)}"></label>
+      <label class="f">Home Wi-Fi name<input id="wiz-ssid" type="text" placeholder="MyWiFi"></label>
+      <label class="f">Wi-Fi password<input id="wiz-pass" type="password" autocomplete="off"></label>
+      <button class="btn primary" data-act="wiz-go">Connect</button>`;
+    else if (w.step === 3) body = `<h2>Connecting</h2><div class="scan">${I('wifi')}</div><p class="hint" style="text-align:center;margin:0">Sending Wi-Fi details to the board</p>`;
+    else body = `<h2>All set</h2><div class="scan" style="animation:none">${I('check')}</div><p class="hint" style="text-align:center;margin:0">${esc(w.name)} is ready on the Control tab.</p><button class="btn primary" data-act="close">Done</button>`; }
+  return `<div class="scrim" data-act="close"></div><div class="sheet" role="dialog" aria-modal="true">${body}<div class="sheetbrand">Arslan.Tech.in</div><button class="btn ghost" data-act="close" ${s.t === 'wiz' && UI.wiz.step === 4 ? 'hidden' : ''}>Close</button></div>`;
+}
+
+function render() {
+  const ae = document.activeElement; const keep = ae && ae.id;
+  const val = keep && ae.value;
+  $('#root').innerHTML = S.user ? shell() : authView();
+  $('#sheet').innerHTML = S.user ? sheetHTML() : '';
+  if (keep && !UI.sheet) { const e = document.getElementById(keep); if (e && val != null) { e.value = val; if (e.id === 'vtext') e.focus(); } }
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
+  if (S.user && S.set.vibrate && navigator.vibrate) { try { navigator.vibrate(12); } catch (x) {} }
+  const a = el.dataset.act, h = S.user ? H() : null, d = h && el.dataset.id ? h.devices.find(x => x.id === el.dataset.id) : null, v = el.dataset.v;
+  const val = id => { const x = document.getElementById(id); return x ? x.value.trim() : ''; };
+  switch (a) {
+    case 'tab': UI.tab = v; window.scrollTo(0, 0); break;
+    case 'close': UI.sheet = null; UI.wiz = null; break;
+    case 'conn-sheet': UI.sheet = { t: 'conn' }; break;
+    case 'setconn': S.conn = v; UI.sheet = null; notif(v === 'offline' ? 'Device went offline' : 'Device online via ' + connInfo[v][1], 'Device'); save(); toast(v === 'offline' ? 'Device offline' : 'Connected via ' + connInfo[v][1]); break;
+    case 'home-sheet': UI.sheet = { t: 'homes' }; break;
+    case 'home-pick': S.homeId = el.dataset.id; UI.sheet = null; save(); break;
+    case 'home-new': UI.sheet = { t: 'newhome' }; break;
+    case 'home-create': { const n = val('nh-name') || 'New home';
+      const nh = mkHome(n, [mkDev('light',1,'Light 1','Room',false), mkDev('fan',1,'Fan','Room',false)]); nh.members = [];
+      S.homes.push(nh); S.homeId = nh.id; UI.sheet = null; save(); break; }
+    case 'toggle': cmd(h, d, { on: !d.on }); break;
+    case 'speed': cmd(h, d, { on: true, speed: +v }); break;
+    case 'all-off': { let n = 0; h.devices.forEach(x => { if (x.on && cmd(h, x, { on: false })) n++; }); if (n) toast('Switched off ' + n + ' devices'); break; }
+    case 'dev-menu': UI.sheet = { t: 'dev', id: el.dataset.id }; break;
+    case 'autooff': d.autoOff = d.on ? Date.now() + (+v)*60000 : null;
+      if (!d.on) { if (cmd(h, d, { on: true })) d.autoOff = Date.now() + (+v)*60000; }
+      save(); UI.sheet = null; toast(d.name + ' will turn off in ' + v + ' min'); break;
+    case 'cancel-autooff': d.autoOff = null; save(); break;
+    case 'del-dev': h.devices = h.devices.filter(x => x !== d); h.schedules = h.schedules.filter(s => s.deviceId !== d.id); UI.sheet = null; save(); break;
+    case 'eco': h.eco = !h.eco; if (h.eco) h.devices.forEach(x => { if (x.type === 'fan' && x.speed > 2) x.speed = 2; if (x.on && x.type !== 'light' && !x.autoOff) x.autoOff = Date.now() + 120*60000; }); save(); break;
+    case 'sched-new': UI.draft = { deviceId: h.devices[0] && h.devices[0].id, action: 'on', speed: 2, time: '07:00', days: [] }; if (!UI.draft.deviceId) { toast('Add a device first'); return; } UI.sheet = { t: 'sched' }; break;
+    case 'dr-action': UI.draft.action = v; break;
+    case 'dr-speed': UI.draft.speed = +v; break;
+    case 'dr-day': { const i = +v, ds = UI.draft.days; UI.draft.days = ds.includes(i) ? ds.filter(x => x !== i) : [...ds, i].sort(); break; }
+    case 'dr-save': { const dr = UI.draft; h.schedules.push({ id: uid(), deviceId: dr.deviceId, action: dr.action, speed: dr.speed, time: dr.time, days: dr.days, enabled: true, last: '' }); UI.sheet = null; save(); toast('Schedule saved to the device'); break; }
+    case 'sched-toggle': { const s = h.schedules.find(x => x.id === el.dataset.id); s.enabled = !s.enabled; save(); break; }
+    case 'sched-del': h.schedules = h.schedules.filter(x => x.id !== el.dataset.id); save(); break;
+    case 'say': runVoice(v); return;
+    case 'mic': startMic(); return;
+    case 'invite': { const em = val('inv-email'); if (!/^\S+@\S+\.\S+$/.test(em)) { toast('Enter a valid email address'); return; }
+      if (h.members.some(m => m.email === em)) { toast('Already in this home'); return; }
+      h.members.push({ email: em, name: em.split('@')[0], role: val('inv-role') }); notif('Invite sent to ' + em, 'Invite'); save(); toast('Invite sent to ' + em); break; }
+    case 'member-del': h.members = h.members.filter(m => m.email !== el.dataset.email); save(); break;
+    case 'fw-auto': S.fw.auto = !S.fw.auto; save(); break;
+    case 'fw-check':
+      if (S.fw.ver !== S.fw.latest) {
+        if (linkIssue(S.conn)) { toast('Connect to the device first to update it.'); return; }
+        toast('Updating device to v' + S.fw.latest + '...');
+        setTimeout(() => { S.fw.ver = S.fw.latest; save(); toast('Device updated to v' + S.fw.ver); render(); }, 3000);
+      } else toast('Firmware v' + S.fw.ver + ' is the latest');
+      return;
+    case 'fix': if (v === 'conn') UI.sheet = { t: 'conn' }; else if (v.startsWith('perm-')) S.perms[v.slice(5)] = true; else S.phone[v] = true; save(); break;
+    case 'phone': S.phone[v] = !S.phone[v]; save(); break;
+    case 'perm': { const [k, x] = v.split(':'); S.perms[k] = x === '1'; save(); break; }
+    case 'perms-open': UI.sheet = { t: 'perms' }; break;
+    case 'contact': UI.sheet = { t: 'contact' }; break;
+    case 'send-support': { const m = val('sp-msg'); if (!m) { toast('Write a message first'); return; } S.tickets = S.tickets || []; S.tickets.push({ t: Date.now(), sub: val('sp-sub'), m }); UI.sheet = null; save(); toast('Message saved on this device. The demo has no server to send it to.'); break; }
+    case 'manual': if (cmd(h, d, { on: !d.on }, 'manual')) toast('Wall switch flipped. The app followed instantly.'); break;
+    case 'open-settings': UI.view = 'settings'; window.scrollTo(0, 0); break;
+    case 'back': UI.view = 'main'; break;
+    case 'notifs': UI.view = 'notifs'; window.scrollTo(0, 0); break;
+    case 'notifs-clear': S.notifs = []; save(); break;
+    case 'set-tog': S.set[v] = !S.set[v]; if (v === 'autoExpand') UI.open = {}; save(); if (v === 'walk' && S.set.walk) { UI.view = 'main'; startTour(); } break;
+    case 'theme': S.set.theme = v; applyTheme(); save(); break;
+    case 'tour': UI.view = 'main'; startTour(); break;
+    case 'tour-next': tourStep(); break;
+    case 'room': { const cur = UI.open[v] !== undefined ? UI.open[v] : S.set.autoExpand; UI.open[v] = !cur; break; }
+    case 'refresh-now': UI.lastSync = Date.now(); if (S.live.on) liveSync(true); else toast('Device states refreshed'); break;
+    case 'live-tog': S.live.on = !S.live.on; S.live.homeId = S.homeId; S.live.status = ''; save(); if (!S.live.on) { if (MQ) { try { MQ.end(true); } catch (x) {} MQ = null; } } else { if (location.protocol === 'https:') toast('This hosted page cannot reach a real device. Use the APK or the downloaded file.'); else if (S.live.mode === 'mqtt') { ensureKey(); liveConnect(); } else liveSync(true); } break;
+    case 'live-test': liveSync(true); break;
+    case 'key-new': S.live.key = genKey(); S.live.status = ''; save(); if (S.live.on && S.live.mode === 'mqtt') liveConnect(); toast('New home key created. Share it with family and put it in the board.'); break;
+    case 'key-copy': ensureKey(); try { navigator.clipboard.writeText(S.live.key).then(() => toast('Home key copied'), () => toast('Home key: ' + S.live.key)); } catch (x) { toast('Home key: ' + S.live.key); } return;
+    case 'prov-open': ensureKey(); UI.sheet = { t: 'prov' }; break;
+    case 'prov-send': provSend(); return;
+    case 'pw-open': UI.pwOpen = !UI.pwOpen; break;
+    case 'pw-save': { const raw = id => (document.getElementById(id) || {}).value || '', enc = x => btoa(unescape(encodeURIComponent(x)));
+      const o = raw('pw-old'), n = raw('pw-new'), n2 = raw('pw-new2'), em = S.user.email, acc = S.accounts[em];
+      if (acc && acc.pass !== enc(o)) { toast('Current password is wrong'); return; }
+      if (n.length < 6) { toast('New password needs at least 6 characters'); return; }
+      if (n !== n2) { toast('The two new passwords do not match'); return; }
+      S.accounts[em] = Object.assign(acc || { name: S.user.name }, { pass: enc(n) }); UI.pwOpen = false; save(); toast('Password updated'); break; }
+    case 'factory-ask': UI.sheet = { t: 'confirm', kind: 'factory' }; break;
+    case 'net-ask': UI.sheet = { t: 'confirm', kind: 'net' }; break;
+    case 'confirm-yes': doConfirm(); break;
+    case 'sim-motion': S.sim.motion = true; S.sim.lastMotion = Date.now(); S.sim.motionUntil = Date.now() + 5000; save(); break;
+    case 'sim-dark': S.sim.dark = !S.sim.dark; save(); break;
+    case 'auto-tog': { if (S.live.on && h.id === S.live.homeId) { liveRaw('auto', UI.board && UI.board.auto ? 0 : 1); } else { S.sim.auto = !S.sim.auto; S.sim.lastMotion = Date.now(); save(); } break; }
+    case 'authmode': UI.authMode = (UI.authMode ? UI.authMode === 'up' : !Object.keys(S.accounts).length) ? 'in' : 'up'; break;
+    case 'signout': S.user = null; UI.view = 'main'; save(); break;
+    case 'reset': S = fresh(); save(); UI.tab = 'control'; break;
+    case 'demo': signup('Demo User', 'demo@example.com'); return;
+    case 'add-dev': UI.wiz = { step: 0, method: '', type: 'light', name: 'New light', code: Math.random().toString(16).slice(2, 6).toUpperCase() }; UI.sheet = { t: 'wiz' }; break;
+    case 'wiz-method': { const li = linkIssue(v === 'softap' ? 'softap' : 'bluetooth'); if (li) { toast(li.text); UI.sheet = null; UI.wiz = null; break; } } UI.wiz.method = v; UI.wiz.step = 1; setTimeout(() => { if (UI.wiz && UI.wiz.step === 1) { UI.wiz.step = 2; render(); } }, 2200); break;
+    case 'wiz-go': { const n = val('wiz-name') || 'New device'; UI.wiz.name = n; UI.wiz.step = 3;
+      setTimeout(() => { if (!UI.wiz || UI.wiz.step !== 3) return; const w = UI.wiz;
+        h.devices.push(mkDev(w.type, 1, w.name, 'Room', false, w.type === 'plug' ? { watts: 60 } : {})); act(h, w.name + ' added', 'setup'); S.netReset = false; save(); w.step = 4; render(); }, 2000); break; }
+  }
+  render();
+});
+document.addEventListener('change', e => {
+  const el = e.target.closest('[data-chg]'); if (!el) return;
+  const h = S.user ? H() : null, d = h && el.dataset.id ? h.devices.find(x => x.id === el.dataset.id) : null, v = el.value;
+  switch (el.dataset.chg) {
+    case 'dev-name': d.name = v.trim() || d.name; break;
+    case 'dev-room': d.room = v.trim() || d.room; break;
+    case 'dev-watts': d.watts = Math.max(1, +v || d.watts); break;
+    case 'member-role': h.members.find(m => m.email === el.dataset.email).role = v; break;
+    case 'viewas': S.viewAs = v; break;
+    case 'tariff': S.tariff = Math.max(0, +v || 0); break;
+    case 'scale': S.scale = +v; break;
+    case 'dr-dev': UI.draft.deviceId = v; break;
+    case 'dr-time': UI.draft.time = v || '07:00'; break;
+    case 'auto-idle': if (S.live.on && h.id === S.live.homeId) liveRaw('idle', +v); else { S.sim.idle = +v; S.sim.lastMotion = Date.now(); } break;
+    case 'live-mode': S.live.mode = v; S.live.status = ''; if (S.live.on) { if (v === 'mqtt') { ensureKey(); liveConnect(); } else if (MQ) { try { MQ.end(true); } catch (x) {} MQ = null; } } break;
+    case 'live-key': S.live.key = v.trim().replace(/[^a-zA-Z0-9]/g, ''); S.live.status = ''; if (S.live.on && S.live.mode === 'mqtt') liveConnect(); break;
+    case 'live-broker': S.live.broker = v.trim(); S.live.status = ''; if (S.live.on && S.live.mode === 'mqtt') liveConnect(); break;
+    case 'live-ip': S.live.ip = v.trim().replace(/^https?:\/\//, '').replace(/\/$/, ''); S.live.status = ''; break;
+    case 'refresh': S.set.refresh = +v; UI.lastSync = Date.now(); break;
+    case 'wiz-type': { const nm = document.getElementById('wiz-name'); UI.wiz.type = v; UI.wiz.name = v === 'light' ? 'New light' : v === 'plug' ? 'New plug' : 'New fan'; break; }
+  }
+  save(); render();
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id === 'vform') { const x = $('#vtext'); runVoice(x.value); }
+  if (e.target.id === 'aform') doAuth();
+});
+function signup(name, email) {
+  S.user = { name: name || 'You', email };
+  S.homes.forEach(h => { if (!h.members.some(m => m.email === email)) h.members.unshift({ email, name: S.user.name, role: 'Admin' }); });
+  if (S.perms.bluetooth === null && S.perms.location === null && S.perms.mic === null) UI.sheet = { t: 'perms' };
+  save(); render();
+}
+function doAuth() {
+  const up = UI.authMode ? UI.authMode === 'up' : !Object.keys(S.accounts).length;
+  const email = $('#a-email').value.trim().toLowerCase(), pass = btoa(unescape(encodeURIComponent($('#a-pass').value)));
+  if (up) {
+    if (S.accounts[email]) { toast('That email already has an account. Sign in instead.'); return; }
+    const name = $('#a-name').value.trim() || 'You'; S.accounts[email] = { name, pass }; signup(name, email);
+  } else {
+    const a = S.accounts[email];
+    if (!a || a.pass !== pass) { toast('Wrong email or password.'); return; }
+    signup(a.name, email);
+  }
+}
+function authView() {
+  const up = UI.authMode ? UI.authMode === 'up' : !Object.keys(S.accounts).length;
+  return `<div class="auth"><span class="brand-hl">Arslan.Tech.in</span><div class="ico" style="background:var(--teal);color:var(--teal-ink);width:56px;height:56px;border-radius:18px">${I('home')}</div>
+  <h1>Smart Home</h1><p>Control your lights, plugs and fan over Wi-Fi, Bluetooth or SoftAP.</p>
+  <form id="aform" class="stack">${up ? '<label class="f">Your name<input id="a-name" type="text" required autocomplete="name"></label>' : ''}
+  <label class="f">Email<input id="a-email" type="email" required autocomplete="email"></label>
+  <label class="f">Password<input id="a-pass" type="password" required minlength="6" autocomplete="${up ? 'new-password' : 'current-password'}"></label>
+  <button class="btn primary">${up ? 'Create account' : 'Sign in'}</button></form>
+  <button class="btn ghost" data-act="authmode">${up ? 'I already have an account' : 'Create a new account'}</button>
+  <button class="btn" data-act="demo">Try with a demo account</button>
+  <p class="hint">Demo only: accounts are saved in this browser, with no server.</p></div>`;
+}
+/* Why the phone cannot reach the device right now (or null if it can). */
+function linkIssue(mode) {
+  const p = S.phone;
+  if (mode === 'offline') return { key: 'conn', text: 'Not connected. Choose Wi-Fi, Bluetooth or SoftAP.', btn: 'Choose' };
+  if (mode === 'bluetooth') {
+    if (!S.perms.bluetooth) return { key: 'perm-bluetooth', text: 'Bluetooth permission is needed.', btn: 'Allow' };
+    if (!S.perms.location) return { key: 'perm-location', text: 'Location permission is needed to find nearby devices.', btn: 'Allow' };
+    if (!p.bluetooth) return { key: 'bluetooth', text: 'Bluetooth is off.', btn: 'Turn on' };
+    if (!p.location) return { key: 'location', text: 'Location is off. Android needs it to scan for Bluetooth devices.', btn: 'Turn on' };
+    if (!p.inRange) return { key: 'inRange', text: 'Device is out of Bluetooth range (about 2 m).', btn: 'Move closer' };
+  } else if (!p.wifi) return { key: 'wifi', text: 'Wi-Fi is off.', btn: 'Turn on' };
+  if (mode === 'wifi' && S.netReset) return { key: 'conn', text: 'Devices forgot the Wi-Fi network. Use Bluetooth or SoftAP, then add the device again.', btn: 'Choose' };
+  return null;
+}
+function quickCards() {
+  const i = linkIssue(S.conn); if (!i) return '';
+  return `<div class="card row" style="margin-bottom:10px;border-color:var(--amber)"><div class="grow"><b>${esc(i.text)}</b><small>Timers saved on the device still run.</small></div><button class="btn sm primary" data-act="fix" data-v="${i.key}">${i.btn}</button></div>`;
+}
+
+/* ---------- settings screen ---------- */
+const TOUR = [['Control', 'Tap a switch to turn a light, plug or fan on or off. Fan speeds sit under the fan card.'],
+  ['Timers', 'Set a countdown on any device, or add a schedule that repeats on the days you pick.'],
+  ['Energy', 'See live watts, daily kWh and cost, and turn on Eco mode.'],
+  ['Voice', 'Say or type commands such as "turn on light 2".'],
+  ['Homes', 'Switch homes and invite family. The gear icon opens Settings.']];
+const TOURTAB = ['control', 'timers', 'energy', 'voice', 'homes'];
+const TIPS = { control: 'Tap the clock icon on a device to set a turn-off timer.', timers: 'Schedules are stored on the device, so they run when your phone is away.',
+  energy: 'Eco mode caps the fan at Medium and adds a 2 h auto-off.', voice: 'Say "turn off all lights" to switch a whole group.', homes: 'Viewers can watch but not control devices.' };
+function tipHTML() { return S.set.tips ? `<div class="tipb">${I('info')}<span>${TIPS[UI.tab]}</span></div>` : ''; }
+function syncTxt() {
+  if (S.live.on) return 'live ' + (S.live.status || 'checking') + ' · ' + S.live.ip; const sec = Math.max(0, Math.round((Date.now() - UI.lastSync) / 1000)); return (S.set.refresh ? 'synced ' : 'tap to refresh · ') + sec + ' s ago'; }
+function roomsHTML(h) {
+  const rooms = []; h.devices.forEach(d => { if (!rooms.includes(d.room)) rooms.push(d.room); });
+  return rooms.map(r => { const l = h.devices.filter(d => d.room === r); const open = UI.open[r] !== undefined ? UI.open[r] : S.set.autoExpand;
+    return `<button class="sec roomhd" data-act="room" data-v="${esc(r)}" aria-expanded="${open}"><h2>${esc(r)}</h2><span>${l.filter(d => d.on).length} of ${l.length} on</span>${I(open ? 'down' : 'chevr')}</button>${open ? `<div class="grid">${l.map(devCard).join('')}</div>` : ''}`; }).join('');
+}
+function applyTheme() { try { const r = document.documentElement, t = S.set.theme; if (t === 'light' || t === 'dark') r.setAttribute('data-theme', t); else r.removeAttribute('data-theme'); } catch (e) {} }
+function startTour() { UI.tourI = 0; UI.tab = TOURTAB[0]; UI.sheet = { t: 'tour' }; }
+function tourStep() { UI.tourI++; if (UI.tourI >= TOUR.length) { UI.sheet = null; toast('Tour finished'); return; } UI.tab = TOURTAB[UI.tourI]; }
+function doConfirm() {
+  const k = UI.sheet.kind; UI.sheet = null;
+  if (k === 'factory') {
+    const f = fresh(); f.accounts = S.accounts; f.user = S.user; f.set = S.set; f.perms = S.perms; f.notifs = [];
+    f.homes.forEach(h => h.members.unshift({ email: S.user.email, name: S.user.name, role: 'Admin' }));
+    S = f; UI.view = 'main'; UI.open = {}; save(); toast('Everything was reset');
+  } else { S.netReset = true; notif('Devices forgot the Wi-Fi network', 'Device'); save(); toast('Devices forgot the Wi-Fi network'); }
+}
+function settingsView() {
+  const st = S.set;
+  const group = (t, rows) => `<div class="sgroup"><h3>${t}</h3><div class="scard">${rows.join('')}</div></div>`;
+  const row = (ic, t, sub, right, act, v) => { const inner = `${ic ? `<div class="tile">${I(ic)}</div>` : ''}<div class="grow"><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div>${right || ''}`;
+    return act ? `<button class="srow" data-act="${act}"${v != null ? ` data-v="${v}"` : ''}>${inner}</button>` : `<div class="srow">${inner}</div>`; };
+  const tog = (k, l) => `<button class="sw" role="switch" aria-checked="${!!st[k]}" aria-label="${l}" data-act="set-tog" data-v="${k}"><i></i></button>`;
+  const val = x => `<span class="val">${esc(x)}</span>`;
+  const theme = (k, ic, t, sub) => `<button class="srow ${st.theme === k ? 'sel' : ''}" data-act="theme" data-v="${k}"><div class="tile">${I(ic)}</div><div class="grow"><b>${t}</b><small>${sub}</small></div>${st.theme === k ? `<span class="chk">${I('check')}</span>` : ''}</button>`;
+  const opts = (list, cur) => list.map(([v, n]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${n}</option>`).join('');
+  return `<div class="app"><div class="brandline" style="padding-top:8px"><span class="brand">Arslan.Tech.in</span><span>Smart Home</span></div>
+  <header class="sethead"><button class="icon-btn" data-act="back" aria-label="Back">${I('back')}</button><h1>Settings</h1><span></span></header><main>
+  ${group('Account', [row('user', 'Name', '', val(S.user.name)), row('at', 'Username', '', val(S.user.email.split('@')[0])), row('idcard', 'Role', '', val(role()))])}
+  ${group('App Info', [row('info', 'App Version', '', val('2.2.0')), row('cloud', 'API Version', '', val('3.1.0'))])}
+  ${group('About', [row('building', 'Company', 'Arslan.Tech.in'), row('chat', 'Contact Support', 'Send us a message if you need help', I('chevr'), 'contact')])}
+  ${group('Room Display', [row('expand', 'Auto-expand Rooms', 'Keep all rooms expanded by default', tog('autoExpand', 'Auto-expand rooms'))])}
+  ${group('Auto Refresh', [row('refresh', 'Dashboard Refresh Interval', 'How often the app re-checks device states. Lower is snappier but uses more battery. Off means manual refresh only.',
+    `<select data-chg="refresh" aria-label="Refresh interval" style="width:auto">${opts([[0, 'Off'], [5, '5s'], [15, '15s'], [30, '30s'], [60, '60s']], st.refresh)}</select>`)])}
+  ${group('Real Device (ESP32)', [
+    row('wifi', 'Use real device', 'Send commands to your ESP32 board instead of the simulation. Applies to ' + esc((S.homes.find(x => x.id === (S.live.homeId || S.homeId)) || H()).name) + '.', `<button class="sw" role="switch" aria-checked="${S.live.on}" aria-label="Use real device" data-act="live-tog"><i></i></button>`),
+    row('cloud', 'Connection type', 'Local Wi-Fi works near the board. Internet works from anywhere.', `<select data-chg="live-mode" aria-label="Connection type" style="width:auto"><option value="http" ${S.live.mode === 'http' ? 'selected' : ''}>Local Wi-Fi</option><option value="mqtt" ${S.live.mode === 'mqtt' ? 'selected' : ''}>Internet</option></select>`),
+    ...(S.live.mode === 'mqtt' ? [
+      row('lock', 'Home key', 'Share this key with family so they control the same board. Anyone who has it can control the board, so keep it private.', `<input type="text" value="${esc(S.live.key)}" data-chg="live-key" aria-label="Home key" style="width:130px" autocapitalize="off" autocomplete="off">`),
+      row('send', 'Copy home key', '', I('chevr'), 'key-copy'), row('refresh', 'Create a new home key', 'Old key stops working once the board gets the new one', I('chevr'), 'key-new'),
+      row('cloud', 'Broker address', 'Free public MQTT broker. Change it if you run your own.', `<input type="text" value="${esc(S.live.broker)}" data-chg="live-broker" aria-label="Broker address" style="width:150px" autocapitalize="off" autocomplete="off">`)] : []),
+    row('ap', 'Device address', 'Use 192.168.4.1 when your phone is joined to the ESP32_SmartHome Wi-Fi, or the board IP from your router', `<input type="text" value="${esc(S.live.ip)}" data-chg="live-ip" aria-label="Device address" style="width:130px" autocapitalize="off" autocomplete="off">`),
+    row('wifi', 'Set up board Wi-Fi', 'Join the board hotspot first, then send your home Wi-Fi name and password to it', I('chevr'), 'prov-open'),
+    row('refresh', 'Test connection', S.live.status ? 'Status: ' + esc(S.live.status) : 'Reads the current switch states from the board', I('chevr'), 'live-test')])}
+  ${group('Energy and Device', [
+    row('bolt', 'Electricity price', '₹ per kWh', `<input type="number" min="0" step="0.5" value="${S.tariff}" data-chg="tariff" aria-label="Price per kWh" style="width:84px">`),
+    row('bolt', 'Energy demo speed', 'Speeds up the energy meter for demos', `<select data-chg="scale" aria-label="Demo speed" style="width:auto">${opts([[1, 'Real'], [60, '60×'], [600, '600×']], S.scale)}</select>`),
+    row('users', 'Preview as role', 'See the app as Admin, Member or Viewer', `<select data-chg="viewas" aria-label="Preview role" style="width:auto"><option value="">Mine</option>${['Admin', 'Member', 'Viewer'].map(r => `<option ${S.viewAs === r ? 'selected' : ''}>${r}</option>`).join('')}</select>`),
+    row('cloud', 'Automatic firmware updates', 'Device firmware v' + S.fw.ver, `<button class="sw" role="switch" aria-checked="${S.fw.auto}" aria-label="Automatic updates" data-act="fw-auto"><i></i></button>`),
+    row('refresh', S.fw.ver !== S.fw.latest ? 'Update device to v' + S.fw.latest : 'Check for updates', '', I('chevr'), 'fw-check'),
+    row('lock', 'App permissions', 'Bluetooth, Location, Microphone', I('chevr'), 'perms-open')])}
+  ${group('Notifications', [row('bell', 'Device Activity', 'Show a notification when a device is turned on or off. Device online and offline alerts are always shown.', tog('notifyActivity', 'Device activity')),
+    row('bell', 'Notification History', 'See all device activity and home invites', I('chevr'), 'notifs')])}
+  ${group('Feedback', [row('vibrate', 'Vibrations', 'Vibrate when you tap buttons and switches', tog('vibrate', 'Vibrations'))])}
+  ${group('Appearance', [theme('light', 'sun', 'Light Mode', 'Always use light theme'), theme('dark', 'moon', 'Dark Mode', 'Always use dark theme'), theme('system', 'gear', 'System Default', 'Follow your device theme')])}
+  ${group('Help and Tips', [row('flag', 'Walkthroughs', 'Show guided tours around the app (off by default)', tog('walk', 'Walkthroughs')),
+    row('replay', 'Replay Walkthrough', 'Show the guided tour right now', `<span class="btn sm">${I('replay')} Replay</span>`, 'tour'),
+    row('bulb', 'Show Quick Tips', 'Helpful hints around the app (off by default)', tog('tips', 'Quick tips'))])}
+  ${group('Security', [row('lock', 'Change Password', 'Update your account password', I(UI.pwOpen ? 'down' : 'chevr'), 'pw-open'),
+    UI.pwOpen ? `<div class="stack" style="padding:6px 0 14px"><label class="f">Current password<input id="pw-old" type="password" autocomplete="current-password"></label><label class="f">New password<input id="pw-new" type="password" autocomplete="new-password"></label><label class="f">Repeat new password<input id="pw-new2" type="password" autocomplete="new-password"></label><button class="btn primary" data-act="pw-save">Save password</button></div>` : ''])}
+  ${group('Advanced', [row('refresh', 'Factory Reset', 'Delete all your homes, rooms and devices, and reset your devices. The app starts completely fresh.', `<span class="btn sm red">${I('warn')} Reset All</span>`, 'factory-ask'),
+    row('wifioff', 'Reset Device Networks', 'Devices will forget the Wi-Fi network but keep their data', `<span class="btn sm orange">Reset</span>`, 'net-ask')])}
+  <button class="signout" data-act="signout">${I('logout')} Sign Out</button>
+  <p class="hint" style="text-align:center">Smart Home v2.2.0</p></main><div class="pagebrand">Made by Arslan.Tech.in</div></div>`;
+}
+function notifsView() {
+  const ic = { Activity: 'bolt', Invite: 'users', Device: 'wifi' };
+  return `<div class="app"><div class="brandline" style="padding-top:8px"><span class="brand">Arslan.Tech.in</span><span>Smart Home</span></div>
+  <header class="sethead"><button class="icon-btn" data-act="open-settings" aria-label="Back to settings">${I('back')}</button><h1>Notification History</h1><button class="icon-btn" data-act="notifs-clear" aria-label="Clear all">${I('x')}</button></header><main>
+  <div class="scard">${S.notifs.map(n => `<div class="srow"><div class="tile">${I(ic[n.kind] || 'bell')}</div><div class="grow"><b>${esc(n.text)}</b><small>${new Date(n.t).toLocaleString([], { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })}</small></div></div>`).join('') || '<p class="hint" style="padding:14px 0;margin:0">No notifications yet. Switch a device or invite someone.</p>'}</div>
+  </main><div class="pagebrand">Made by Arslan.Tech.in</div></div>`;
+}
+
+/* ---------- real ESP32 link ---------- */
+function chOf(h, d) { const n = idxOf(h, d); if (d.type === 'light' && n <= 4) return 'light' + n; if (d.type === 'plug' && n <= 2) return 'plug' + n; if (d.type === 'fan' && n === 1) return 'fan'; return null; }
+async function fetchT(url, ms = 4000) { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { return await fetch(url, { signal: c.signal }); } finally { clearTimeout(t); } }
+function applyState(h, j) {
+  let changed = false;
+  if (j.motion !== undefined) { const nb = { motion: !!j.motion, dark: !!j.dark, auto: !!j.auto, idle: j.idle }; if (JSON.stringify(nb) !== JSON.stringify(UI.board)) changed = true; UI.board = nb; }
+  h.devices.forEach(d => { const ch = chOf(h, d); if (!ch) return;
+    let on, sp = d.speed;
+    if (ch === 'fan') { on = j.fan > 0; if (on) sp = j.fan; } else if (ch.startsWith('light')) on = !!j.lights[+ch.slice(5) - 1]; else on = !!j.plugs[+ch.slice(4) - 1];
+    if (on !== d.on || sp !== d.speed) { changed = true; d.on = on; d.speed = sp; d.onSince = on ? (d.onSince || Date.now()) : null; if (!on) d.autoOff = null; } });
+  return changed;
+}
+async function liveSend(h, d, prev) {
+  if (!S.live.on || h.id !== S.live.homeId) return;
+  const ch = chOf(h, d); if (!ch) return;
+  const v = d.type === 'fan' ? (d.on ? d.speed : 0) : (d.on ? 1 : 0);
+  if (S.live.mode === 'mqtt') {
+    const fail = msg => { d.on = prev.on; d.speed = prev.speed; d.onSince = d.on ? (d.onSince || Date.now()) : null; save(); toast(msg); render(); };
+    if (!MQ || !MQ.connected) { liveConnect(); return fail('Not connected to the internet broker yet. Try again in a moment.'); }
+    if (UI.devOnline === false) return fail('The board is offline. Check its power and Wi-Fi.');
+    MQ.publish(mqBase() + '/cmd', ch + '=' + v, { qos: 1 }, err => { if (err) fail('Could not send the command.'); });
+    return;
+  }
+  try { const r = await fetchT(`http://${S.live.ip}/set?ch=${ch}&v=${v}`); if (!r.ok) throw new Error('bad status'); applyState(h, await r.json()); S.live.status = 'connected'; save(); render(); }
+  catch (e) { S.live.status = 'not reachable'; d.on = prev.on; d.speed = prev.speed; d.onSince = d.on ? (d.onSince || Date.now()) : null; save(); toast('Device not reachable at ' + S.live.ip + '. Check the Wi-Fi and address.'); render(); }
+}
+async function liveSync(loud) {
+  if (!S.live.on) return;
+  if (S.live.mode === 'mqtt') {
+    if (!MQ || !MQ.connected) liveConnect();
+    if (loud) toast(S.live.status ? 'Status: ' + S.live.status : 'Connecting to the broker...');
+    return;
+  }
+  const h = S.homes.find(x => x.id === S.live.homeId); if (!h) return;
+  try { const r = await fetchT(`http://${S.live.ip}/state`); if (!r.ok) throw new Error('bad status'); const ch = applyState(h, await r.json()); S.live.status = 'connected'; if (loud) toast('Connected. Switch states read from the board.'); save(); if (ch || loud) render(); }
+  catch (e) { S.live.status = 'not reachable'; if (loud) toast('Cannot reach ' + S.live.ip + '. Join the board Wi-Fi and check the address.'); if (loud) render(); }
+}
+
+/* ---------- sensors and energy-saving automation ---------- */
+function liveHome(h) { return S.live.on && h.id === S.live.homeId; }
+function sensorCard(h) {
+  if (!h.proto) return '';
+  const lv = liveHome(h), b = lv ? UI.board : S.sim, ro = !canControl();
+  if (lv && !b) return `<div class="sec"><h2>Sensors and automation</h2><span>from the board</span></div><div class="card hint">Waiting for sensor data from the board. Check the connection in Settings.</div>`;
+  const idleOpts = [1, 5, 10, 30].map(n => `<option value="${n}" ${+b.idle === n ? 'selected' : ''}>${n} min</option>`).join('');
+  return `<div class="sec"><h2>Sensors and automation</h2><span>${lv ? 'from the board' : 'simulated'}</span></div>
+  <div class="grid"><div class="card sensor ${b.motion ? 'hot' : ''}"><div class="tile">${I('users')}</div><div><small class="hint">Motion (PIR)</small><div class="sval2">${b.motion ? 'Detected' : 'None'}</div></div></div>
+  <div class="card sensor ${b.dark ? '' : 'hot'}"><div class="tile">${I(b.dark ? 'moon' : 'sun')}</div><div><small class="hint">Room light (LDR)</small><div class="sval2">${b.dark ? 'Dark' : 'Bright'}</div></div></div></div>
+  <div class="card stack" style="margin-top:12px">
+    <div class="row"><div class="grow"><b>Auto mode (saves energy)</b><small>Light turns on when the room is dark and someone moves. Light and fan switch off when nobody moves for the time below.</small></div>
+      <button class="sw" role="switch" aria-checked="${!!b.auto}" aria-label="Auto mode" data-act="auto-tog" ${ro ? 'disabled' : ''}><i></i></button></div>
+    <div class="row"><div class="grow"><b>Switch off after no motion</b></div><select data-chg="auto-idle" aria-label="Idle time" style="width:auto" ${ro ? 'disabled' : ''}>${idleOpts}</select></div>
+    ${lv ? '' : `<div class="opts"><button class="opt" data-act="sim-motion">Simulate motion</button><button class="opt" data-act="sim-dark" aria-pressed="${!!S.sim.dark}">${S.sim.dark ? 'Room is dark' : 'Room is bright'} (tap to change)</button></div><p class="hint" style="margin:0">Without the board these sensors are simulated. With the board connected, the real PIR and LDR values appear here.</p>`}
+  </div>`;
+}
+function simAuto() {
+  if (S.live.on) return false;
+  const ph = S.homes.find(x => x.proto); if (!ph) return false;
+  let changed = false;
+  if (S.sim.motion && Date.now() > S.sim.motionUntil) { S.sim.motion = false; changed = true; }
+  if (!S.sim.auto) return changed;
+  if (S.sim.motion) {
+    S.sim.lastMotion = Date.now();
+    const l = ph.devices.find(d => d.type === 'light');
+    if (S.sim.dark && l && !l.on) { cmd(ph, l, { on: true }, 'device'); notif('Dark room and motion: light switched on', 'Activity'); changed = true; }
+  } else if (S.sim.lastMotion && Date.now() - S.sim.lastMotion >= S.sim.idle * 60000) {
+    let c = false; ph.devices.forEach(d => { if (d.on) { cmd(ph, d, { on: false }, 'device'); c = true; } });
+    if (c) { notif('No motion: light and fan switched off to save energy', 'Activity'); toast('No motion: light and fan switched off to save energy'); changed = true; }
+    S.sim.lastMotion = 0;
+  }
+  return changed;
+}
+async function liveRaw(ch, v) {
+  if (S.live.mode === 'mqtt') {
+    if (!MQ || !MQ.connected) { toast('Not connected to the broker yet.'); return; }
+    MQ.publish(mqBase() + '/cmd', ch + '=' + v, { qos: 1 }); return;
+  }
+  try { const r = await fetchT(`http://${S.live.ip}/set?ch=${ch}&v=${v}`); if (!r.ok) throw new Error('bad'); const h = S.homes.find(x => x.id === S.live.homeId) || H(); applyState(h, await r.json()); S.live.status = 'connected'; save(); render(); }
+  catch (e) { S.live.status = 'not reachable'; toast('Device not reachable at ' + S.live.ip); render(); }
+}
+
+/* ---------- internet link (MQTT) ---------- */
+let MQ = null;
+const mqBase = () => 'arslantech/home/' + S.live.key;
+function genKey() { const a = new Uint8Array(12); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach((_, i) => a[i] = Math.random() * 256); return Array.from(a, b => b.toString(36).padStart(2, '0')).join('').slice(0, 16); }
+function ensureKey() { if (!S.live.key || S.live.key.length < 8) { S.live.key = genKey(); save(); } }
+function liveConnect() {
+  if (MQ) { try { MQ.end(true); } catch (e) {} MQ = null; }
+  UI.devOnline = undefined;
+  if (!S.live.on || S.live.mode !== 'mqtt') return;
+  if (typeof mqtt === 'undefined') { S.live.status = 'MQTT library not loaded (needs internet once)'; render(); return; }
+  if (!S.live.key || S.live.key.length < 8) { S.live.status = 'enter a home key (8+ characters)'; render(); return; }
+  S.live.status = 'connecting...';
+  try { MQ = mqtt.connect(S.live.broker, { reconnectPeriod: 3000, connectTimeout: 8000, clientId: 'app-' + uid() + uid() }); } catch (e) { S.live.status = 'bad broker address'; render(); return; }
+  const base = mqBase();
+  MQ.on('connect', () => { S.live.status = UI.devOnline === false ? 'board offline' : 'broker connected'; MQ.subscribe([base + '/state', base + '/status'], { qos: 1 }); render(); });
+  MQ.on('close', () => { if (S.live.on) { S.live.status = 'broker unreachable'; render(); } });
+  MQ.on('error', () => { S.live.status = 'broker error'; });
+  MQ.on('message', (topic, payload) => {
+    const txt = payload.toString();
+    if (topic.endsWith('/status')) { UI.devOnline = txt === 'online'; S.live.status = UI.devOnline ? 'board online' : 'board offline'; render(); }
+    else if (topic.endsWith('/state')) { try { const h = S.homes.find(x => x.id === S.live.homeId); if (h && applyState(h, JSON.parse(txt))) { save(); } UI.lastSync = Date.now(); render(); } catch (e) {} }
+  });
+}
+async function provSend() {
+  const ssid = (document.getElementById('prov-ssid') || {}).value || '', pass = (document.getElementById('prov-pass') || {}).value || '';
+  if (!ssid) { toast('Enter your home Wi-Fi name'); return; }
+  ensureKey();
+  try {
+    const r = await fetchT(`http://192.168.4.1/config?ssid=${encodeURIComponent(ssid)}&pass=${encodeURIComponent(pass)}&key=${encodeURIComponent(S.live.key)}`, 6000);
+    if (!r.ok) throw new Error('bad');
+    UI.sheet = null; toast('Sent. The board restarts and joins your Wi-Fi. Switch your phone back to your home Wi-Fi or mobile data.'); render();
+  } catch (e) { toast('Cannot reach the board at 192.168.4.1. Join its ESP32_SmartHome Wi-Fi first.'); }
+}
+
+/* ---------- boot ---------- */
+load();
+applyTheme();
+if (S.user) { const sec = Math.min((Date.now() - S.last) / 1000, 12*3600); if (sec > 2) addEnergy(sec, 1); }
+render();
+setInterval(tick, 1000);
+if (S.user && S.live.on && S.live.mode === 'mqtt') liveConnect();
+if (S.user && S.fw.auto && S.fw.ver !== S.fw.latest) setTimeout(() => { if (S.fw.auto && S.conn === 'wifi' && !linkIssue('wifi')) { S.fw.ver = S.fw.latest; save(); toast('Device firmware updated to v' + S.fw.ver + ' over Wi-Fi'); render(); } }, 6000);
+addEventListener('pagehide', save);
+</script>
+</body></html>
